@@ -76,7 +76,3 @@ The equivalent temporary smoke test was created and run successfully during prep
 - xAPI error responses must retain the required version and consistent-through headers. Preserve xAPI response headers and HTTP semantics in controllers, listeners, and exception handling.
 - Follow the existing PHP formatting and strict typing patterns in the surrounding file. Rector is configured in `rector.php` for `spec/` and `src/`, including PHP 8.4, PHPUnit 11, and code-quality/style sets. Its invocation is noted at the end of that configuration file; inspect diffs before accepting automated changes.
 - The xAPI HTTP behavior implemented here follows the [xAPI Communication specification](https://github.com/adlnet/xAPI-Spec/blob/master/xAPI-Communication.md); preserve required headers, status codes, request semantics, and response formats when changing controllers or listeners.
-
-## xAPI scope and TODO
-
-The current routes cover Statements, State, and Activities. The required Agents, Profile, and About resources are not implemented yet; add their routes and corresponding behavior/tests in a future scope.

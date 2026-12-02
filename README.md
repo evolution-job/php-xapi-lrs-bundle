@@ -3,7 +3,7 @@ LRS Bundle
 
 This Symfony bundle helps to generate a Learning Record Store, as defined by the xAPI (or Tin Can API).
 
-The configuration guide proposed below use **Doctrine** ORM.
+The configuration guide proposed below uses **Doctrine** ORM.
 
 Installation
 ------------
@@ -54,7 +54,7 @@ Installation
     ],
     "require": {
         ...,
-        "php-xapi/lrs-bundle": "^0.3"
+        "php-xapi/lrs-bundle": "^0.7"
     }
 ```
 
@@ -72,6 +72,8 @@ Installation
     xapi_lrs:
         type: orm
         object_manager_service: doctrine.orm.entity_manager
+        allowed_origins:
+            - 'https://*.mydomain.com'
 ```
 
 - **ROUTING**: Add this to your routes ( `./config/routes.yaml` )
@@ -98,11 +100,41 @@ Installation
                     prefix: XApi\Repository\Doctrine\Mapping
 ```
 
-- Update your **database** with command `php bin/console doctrine:schema:update`
+- Update your **database schema** to include the mappings and indexes from
+  `php-xapi/repository-doctrine-orm`. For development, compare the schema with
+  `php bin/console doctrine:schema:update --dump-sql`.
+
+  Applying database changes is the responsibility of the application that
+  integrates this bundle. For existing databases and production deployments,
+  create, review, and execute a migration using the application's migration
+  workflow; do not rely on automatic schema updates. In particular, new ORM
+  mapping indexes, the `xapi_profile` table, and the nullable `xapi_state.updated_at` and
+  `xapi_state.content_type` columns are not added to an existing database
+  until that application deploys the corresponding migration. The nullable
+  `updated_at` column is updated whenever a State document is created or
+  replaced, and is required for
+  `GET /activities/state?since=...` filtering. Existing rows with a null
+  timestamp are omitted from since-filtered results until their timestamp is
+  backfilled or they are updated. Existing rows have no recoverable
+  Content-Type metadata; the bundle falls back to its legacy representation
+  behavior for those records until they are replaced.
 
 Endpoints
 ---------
 
-- /lrs/activity
-- /lrs/activity/state
+- /lrs/about
+- /lrs/agents
+- /lrs/agents/profile
+- /lrs/activities
+- /lrs/activities/profile
+- /lrs/activities/state
 - /lrs/statements
+
+`GET /lrs/statements?format=canonical` uses the configured Activity repository
+for canonical Activity definitions and the Verb repository for canonical Verb
+displays. Applications using a custom or in-memory repository configuration
+must provide both repository services (`xapi_lrs.repository.activity` and
+`xapi_lrs.repository.verb`) and the Activity serializer service
+(`xapi_lrs.activity.serializer`) to support canonical format. The bundle
+selects one language from each canonical language map according to the
+request's `Accept-Language` header.
