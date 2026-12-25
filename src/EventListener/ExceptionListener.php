@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace XApi\LrsBundle\EventListener;
 
-use DateTimeImmutable;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -65,7 +64,7 @@ final readonly class ExceptionListener
         if ($isXapiRequest) {
             $response->headers->set(
                 XapiHeader::CONSISTENT_THROUGH_HEADER,
-                new DateTimeImmutable()->format(XapiHeader::DATE_FORMAT)
+                XapiHeader::consistentThrough()
             );
         }
 

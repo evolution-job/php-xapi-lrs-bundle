@@ -9,7 +9,6 @@
 
 namespace XApi\LrsBundle\Response;
 
-use DateTimeImmutable;
 use JsonException;
 use Symfony\Component\HttpFoundation\Response;
 use XApi\LrsBundle\App\XapiHeader;
@@ -40,7 +39,7 @@ final class StateDocumentResponse extends Response
         }
 
         $headers[XapiHeader::VERSION] = XapiVersion::V1_0_3;
-        $headers[XapiHeader::CONSISTENT_THROUGH_HEADER] = new DateTimeImmutable()->format(XapiHeader::DATE_FORMAT);
+        $headers[XapiHeader::CONSISTENT_THROUGH_HEADER] = XapiHeader::consistentThrough();
         $headers['Content-Type'] = $contentType;
 
         parent::__construct($isHeadRequest ? null : $content, $status, $headers);

@@ -11,6 +11,9 @@ declare(strict_types=1);
 
 namespace XApi\LrsBundle\App;
 
+use DateTimeImmutable;
+use DateTimeZone;
+
 /**
  * @author Mathieu Boldo <mathieu.boldo@entrili.com>
  */
@@ -27,4 +30,12 @@ final class XapiHeader
     public const string EXPOSE_HEADERS = 'ETag, Last-Modified, X-Experience-API-Version, X-Experience-API-Consistent-Through';
     
     public const string VERSION = 'X-Experience-API-Version';
+
+    /**
+     * Current timestamp, in UTC, for the `X-Experience-API-Consistent-Through` header.
+     */
+    public static function consistentThrough(): string
+    {
+        return new DateTimeImmutable('now', new DateTimeZone('UTC'))->format(self::DATE_FORMAT);
+    }
 }

@@ -9,7 +9,6 @@
 
 namespace XApi\LrsBundle\Response;
 
-use DateTimeImmutable;
 use JsonException;
 use Symfony\Component\HttpFoundation\JsonResponse as SymfonyJsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,7 +23,7 @@ class JsonResponse extends SymfonyJsonResponse
     public function __construct(mixed $data = null, int $status = Response::HTTP_OK, array $headers = [], bool $json = false, bool $isHeadRequest = false)
     {
         $headers[XapiHeader::VERSION] = XapiVersion::V1_0_3;
-        $headers[XapiHeader::CONSISTENT_THROUGH_HEADER] = new DateTimeImmutable()->format(XapiHeader::DATE_FORMAT);
+        $headers[XapiHeader::CONSISTENT_THROUGH_HEADER] = XapiHeader::consistentThrough();
 
         $etag = null;
         if ($data !== null) {
