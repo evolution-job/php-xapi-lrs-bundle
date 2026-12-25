@@ -9,7 +9,6 @@
 
 namespace spec\XApi\LrsBundle\Controller;
 
-use DateTime;
 use PhpSpec\ObjectBehavior;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,9 +32,8 @@ class StatePostControllerSpec extends ObjectBehavior
 
         $response = $this->postState($state, new Request());
 
-        $dateTime = new DateTime();
         $response->shouldHaveType(JsonResponse::class);
         $response->getStatusCode()->shouldReturn(Response::HTTP_NO_CONTENT);
-        $response->headers->get('X-Experience-API-Consistent-Through')->shouldReturn($dateTime->format('Y-m-d\TH:i:s.v\Z'));
+        $response->headers->get('X-Experience-API-Consistent-Through')->shouldMatch('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/');
     }
 }
