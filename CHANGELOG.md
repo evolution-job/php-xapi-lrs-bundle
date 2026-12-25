@@ -1,6 +1,14 @@
 CHANGELOG
 =========
 
+0.7.1
+-----
+
+- add the optional `document_content_types` configuration: content types accepted for State and Profile documents
+- return `415 Unsupported Media Type` for State and Profile documents with another content type
+- send `Content-Disposition` and `X-Content-Type-Options` headers with documents and attachments
+- fix `X-Experience-API-Consistent-Through`: the timestamp is now always in UTC
+
 0.7.0
 -----
 
