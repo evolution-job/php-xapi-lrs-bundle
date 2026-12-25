@@ -6,6 +6,8 @@ services:
 
     XApi\LrsBundle\EventListener\AlternateRequestSyntaxListener: ~
 
+    XApi\LrsBundle\EventListener\DocumentContentTypeListener: ~
+
     XApi\LrsBundle\EventListener\ExceptionListener: ~
 
     XApi\LrsBundle\EventListener\HeadersListener:

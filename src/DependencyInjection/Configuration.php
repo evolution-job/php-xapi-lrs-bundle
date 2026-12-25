@@ -12,6 +12,7 @@ namespace XApi\LrsBundle\DependencyInjection;
 use InvalidArgumentException;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
+use XApi\LrsBundle\Service\DocumentContentTypeChecker;
 
 /**
  * @author Christian Flothmann <christian.flothmann@xabbuh.de>
@@ -56,6 +57,22 @@ final class Configuration implements ConfigurationInterface
                         }
 
                         return $values;
+                    })
+                    ->end()
+                ->end()
+                ->arrayNode('document_content_types')
+                    ->info('Media types allowed for the State and Profile documents.')
+                    ->scalarPrototype()->end()
+                    ->defaultValue(DocumentContentTypeChecker::DEFAULT_CONTENT_TYPES)
+                    ->validate()
+                    ->always(static function (array $values): array {
+                        foreach ($values as $value) {
+                            if (!is_string($value) || 1 !== preg_match('~^[a-z0-9.+-]+/[a-z0-9.+-]+$~iD', $value)) {
+                                throw new InvalidArgumentException(sprintf('Invalid media type "%s".', is_string($value) ? $value : get_debug_type($value)));
+                            }
+                        }
+
+                        return array_map(strtolower(...), $values);
                     })
                     ->end()
                 ->end()

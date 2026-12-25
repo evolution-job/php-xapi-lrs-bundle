@@ -74,7 +74,17 @@ Installation
         object_manager_service: doctrine.orm.entity_manager
         allowed_origins:
             - 'https://*.mydomain.com'
+        # optional, default values:
+        document_content_types:
+            - 'application/json'
+            - 'application/octet-stream'
+            - 'application/x-www-form-urlencoded'
+            - 'text/plain'
 ```
+
+  `document_content_types` lists the media types accepted for State and Profile
+  documents. Other types are refused with a `415` response. Only add the types
+  your activities need.
 
 - **ROUTING**: Add this to your routes ( `./config/routes.yaml` )
 ```

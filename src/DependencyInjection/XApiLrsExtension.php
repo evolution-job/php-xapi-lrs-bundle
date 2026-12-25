@@ -38,6 +38,7 @@ final class XApiLrsExtension extends Extension
         $yamlFileLoader->load('services.yaml');
 
         $container->setParameter('xapi_lrs_allowed_origins', $config['allowed_origins']);
+        $container->setParameter('xapi_lrs_document_content_types', $config['document_content_types']);
 
         switch ($config['type']) {
             case 'in_memory':

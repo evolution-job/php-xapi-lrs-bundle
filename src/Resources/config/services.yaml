@@ -4,6 +4,10 @@ services:
         autoconfigure: true
         public: false
 
+    XApi\LrsBundle\Service\DocumentContentTypeChecker:
+        arguments:
+            - '%xapi_lrs_document_content_types%'
+
     XApi\LrsBundle\Service\MultipartStatementParser: ~
 
     XApi\LrsBundle\Service\ProfileRequestParser: ~
