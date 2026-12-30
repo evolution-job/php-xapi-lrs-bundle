@@ -9,7 +9,9 @@
 
 namespace spec\XApi\LrsBundle\EventListener;
 
+use PhpSpec\Exception\Example\FailureException;
 use PhpSpec\ObjectBehavior;
+use Prophecy\Argument;
 use Symfony\Component\HttpFoundation\FileBag;
 use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -18,9 +20,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\ServerBag;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\Routing\Router;
+use Xabbuh\XApi\Common\Exception\AccessDeniedException;
 use Xabbuh\XApi\Common\Exception\BadRequestException;
 use XApi\Fixtures\Json\StatementJsonFixtures;
-use XApi\LrsBundle\Service\RequestMatcher;
 
 /**
  * @author Jérôme Parmentier <jerome.parmentier@acensi.fr>
@@ -42,10 +44,9 @@ class AlternateRequestSyntaxListenerSpec extends ObjectBehavior
         $requestEvent->isMainRequest()->willReturn(true);
         $requestEvent->getRequest()->willReturn($request);
 
-        $router->matchRequest($request)->willReturn(['xapi_lrs.route' => true]);
+        $router->matchRequest(Argument::type(Request::class))->willReturn(['xapi_lrs.route' => true]);
 
-        $requestMatcher = new RequestMatcher();
-        $this->beConstructedWith($router, $requestMatcher);
+        $this->beConstructedWith($router, ['https://lrs.example.com']);
     }
 
     public function it_returns_null_if_request_is_not_main(RequestEvent $requestEvent): void
@@ -98,6 +99,29 @@ class AlternateRequestSyntaxListenerSpec extends ObjectBehavior
         $this->onKernelRequest($requestEvent)->shouldThrow(BadRequestException::class);
     }
 
+    public function it_refuses_an_origin_that_is_not_allowed(RequestEvent $requestEvent): void
+    {
+        foreach (['https://other.example.com', 'https://lrs.example.com.other.example.com', 'null'] as $origin) {
+            $requestEvent->getRequest()->willReturn($this->createTunneledRequest($origin));
+
+            $this->shouldThrow(AccessDeniedException::class)->during('onKernelRequest', [$requestEvent]);
+        }
+    }
+
+    public function it_accepts_the_allowed_origins_and_its_own_host(RequestEvent $requestEvent): void
+    {
+        foreach ([null, 'https://lrs.example.com', 'https://localhost', 'http://localhost'] as $origin) {
+            $request = $this->createTunneledRequest($origin);
+            $requestEvent->getRequest()->willReturn($request);
+
+            $this->onKernelRequest($requestEvent);
+
+            if ('DELETE' !== $request->getMethod()) {
+                throw new FailureException(sprintf('The request of the origin "%s" was not accepted.', $origin));
+            }
+        }
+    }
+
     public function it_sets_the_request_method_equals_to_method_query_parameter(RequestEvent $requestEvent, Request $request): void
     {
         $request->isMethod(Request::METHOD_POST)->willReturn(true);
@@ -122,6 +146,7 @@ class AlternateRequestSyntaxListenerSpec extends ObjectBehavior
             'If-None-Match'            => 'If-None-Match',
         ];
 
+        $headerBag->get('Origin')->willReturn(null);
         foreach ($headerList as $key => $value) {
             $headerBag->set($key, $value)->shouldBeCalled();
         }
@@ -165,5 +190,10 @@ class AlternateRequestSyntaxListenerSpec extends ObjectBehavior
         $requestEvent->getRequest()->willReturn($request);
 
         $this->onKernelRequest($requestEvent);
+    }
+
+    private function createTunneledRequest(?string $origin): Request
+    {
+        return Request::create('http://localhost/activities/state?method=DELETE', 'POST', server: null === $origin ? [] : ['HTTP_ORIGIN' => $origin]);
     }
 }

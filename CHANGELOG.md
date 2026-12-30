@@ -1,6 +1,15 @@
 CHANGELOG
 =========
 
+0.7.3
+-----
+
+- refuse the alternate request syntax from the websites that are not in `allowed_origins`
+- apply all the checks to the routes imported with a `name_prefix`
+- log the unexpected errors, in the Monolog channel `xapi`
+- require `php-xapi/repository-doctrine-orm` 0.7.1
+- fix the route file and the `allowed_origins` example of the README, and document the access control
+
 0.7.2
 -----
 

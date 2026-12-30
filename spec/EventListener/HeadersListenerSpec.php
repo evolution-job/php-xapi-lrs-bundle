@@ -27,7 +27,6 @@ class HeadersListenerSpec extends ObjectBehavior
     public function let(Request $request, ParameterBag $parameterBag, HeaderBag $headerBag): void
     {
         $parameterBag->has('xapi_lrs.route')->willReturn(true);
-        $parameterBag->get('_route', '')->willReturn('xapi_lrs.route');
         $request->attributes = $parameterBag;
 
         $headerBag->get('Origin')->willReturn('https://learning.repository.example.com');

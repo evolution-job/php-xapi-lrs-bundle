@@ -33,7 +33,6 @@ class SerializerListenerSpec extends ObjectBehavior
     public function let(StatementSerializerInterface $statementSerializer, StateSerializerInterface $stateSerializer, RequestEvent $requestEvent, Request $request, ParameterBag $parameterBag): void
     {
         $parameterBag->has('xapi_lrs.route')->willReturn(true);
-        $parameterBag->get('_route', '')->willReturn('xapi_lrs.route');
         $request->attributes = $parameterBag;
         $request->headers = new HeaderBag();
 

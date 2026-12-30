@@ -1,0 +1,4 @@
+app_xapi:
+    resource: '../../src/Resources/config/routing.yaml'
+    name_prefix: 'app_'
+    prefix: /lrs

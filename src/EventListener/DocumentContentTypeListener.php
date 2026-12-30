@@ -18,6 +18,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
+use XApi\LrsBundle\App\XapiRoute;
 use XApi\LrsBundle\Response\MultipartResponse;
 use XApi\LrsBundle\Response\StateDocumentResponse;
 use XApi\LrsBundle\Service\DocumentContentTypeChecker;
@@ -85,7 +86,7 @@ final readonly class DocumentContentTypeListener
 
     private function isDocumentRoute(Request $request): bool
     {
-        $route = $request->attributes->getString('_route');
+        $route = XapiRoute::name($request);
 
         return array_any(
             self::DOCUMENT_ROUTE_PREFIXES,

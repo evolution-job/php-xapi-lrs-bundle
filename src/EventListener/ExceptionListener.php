@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace XApi\LrsBundle\EventListener;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -29,7 +30,10 @@ use XApi\LrsBundle\Service\RequestMatcher;
 #[AsEventListener(event: KernelEvents::EXCEPTION, method: 'onKernelException', priority: 50)]
 final readonly class ExceptionListener
 {
-    public function __construct(private RequestMatcher $requestMatcher) { }
+    public function __construct(
+        private LoggerInterface $logger,
+        private RequestMatcher $requestMatcher
+    ) { }
 
     public function onKernelException(ExceptionEvent $exceptionEvent): void
     {
@@ -53,6 +57,18 @@ final readonly class ExceptionListener
             }
 
             $message = $throwable->getMessage();
+        }
+
+        // The response stops the event: the logger of Symfony doesn't see this exception
+        if (Response::HTTP_INTERNAL_SERVER_ERROR <= $statusCode) {
+            $this->logger->error(
+                sprintf('xAPI request failed: %s "%s"', $throwable::class, $throwable->getMessage()),
+                [
+                    'exception' => $throwable,
+                    'method'    => $exceptionEvent->getRequest()->getMethod(),
+                    'route'     => $exceptionEvent->getRequest()->attributes->get('_route'),
+                ]
+            );
         }
 
         $response = new Response($message, $statusCode, [

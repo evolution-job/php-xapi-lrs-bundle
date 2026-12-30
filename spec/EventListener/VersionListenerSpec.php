@@ -28,7 +28,6 @@ class VersionListenerSpec extends ObjectBehavior
     public function let(RequestEvent $requestEvent, Request $request, ParameterBag $parameterBag, HeaderBag $headerBag): void
     {
         $parameterBag->has('xapi_lrs.route')->willReturn(true);
-        $parameterBag->get('_route', '')->willReturn('xapi_lrs.route');
 
         $request->attributes = $parameterBag;
         $request->headers = $headerBag;

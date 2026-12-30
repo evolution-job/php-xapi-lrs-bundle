@@ -13,6 +13,7 @@ namespace XApi\LrsBundle\Tests\Controller;
 
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -60,7 +61,7 @@ final class ConsistentThroughHeaderTest extends TestCase
             new BadRequestException('error')
         );
 
-        new ExceptionListener(new RequestMatcher())->onKernelException($event);
+        new ExceptionListener(new NullLogger(), new RequestMatcher())->onKernelException($event);
 
         self::assertCurrentTimestamp($event->getResponse());
     }

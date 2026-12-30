@@ -16,6 +16,7 @@ use Xabbuh\XApi\Common\Exception\BadRequestException;
 use Xabbuh\XApi\Model\Actor;
 use Xabbuh\XApi\Model\State;
 use Xabbuh\XApi\Model\Statement;
+use XApi\LrsBundle\App\XapiRoute;
 use XApi\LrsBundle\Service\ProfileRequestParser;
 
 /**
@@ -44,8 +45,8 @@ final readonly class LaunchTokenScopeChecker
             }
         }
 
-        return match ($request->attributes->get('_route')) {
-            'xapi_lrs.statement.get'         => $this->checkStatementQuery($launchToken, $request),
+        return match (XapiRoute::name($request)) {
+            XapiRoute::STATEMENT_GET         => $this->checkStatementQuery($launchToken, $request),
             'xapi_lrs.agent.get',
             'xapi_lrs.agent.profile.delete',
             'xapi_lrs.agent.profile.get',

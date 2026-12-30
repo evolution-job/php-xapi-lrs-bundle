@@ -4,11 +4,15 @@ services:
         autoconfigure: true
         public: false
 
-    XApi\LrsBundle\EventListener\AlternateRequestSyntaxListener: ~
+    XApi\LrsBundle\EventListener\AlternateRequestSyntaxListener:
+        arguments:
+            $allowedOrigins: '%xapi_lrs_allowed_origins%'
 
     XApi\LrsBundle\EventListener\DocumentContentTypeListener: ~
 
-    XApi\LrsBundle\EventListener\ExceptionListener: ~
+    XApi\LrsBundle\EventListener\ExceptionListener:
+        tags:
+            - { name: monolog.logger, channel: xapi }
 
     XApi\LrsBundle\EventListener\HeadersListener:
         arguments:

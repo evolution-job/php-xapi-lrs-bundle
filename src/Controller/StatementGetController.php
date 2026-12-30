@@ -28,6 +28,7 @@ use Xabbuh\XApi\Model\StatementResult;
 use Xabbuh\XApi\Serializer\Exception\ActorDeserializationException;
 use Xabbuh\XApi\Serializer\StatementResultSerializerInterface;
 use Xabbuh\XApi\Serializer\StatementSerializerInterface;
+use XApi\LrsBundle\App\XapiRoute;
 use XApi\LrsBundle\App\XapiVersion;
 use XApi\LrsBundle\Response\AttachmentResponse;
 use XApi\LrsBundle\Response\JsonResponse;
@@ -124,7 +125,12 @@ final readonly class StatementGetController
         // xAPI clients follow the returned "more" URL verbatim to retrieve the
         // next page; the continuation manager keeps its query state behind a token.
         // https://github.com/adlnet/xAPI-Spec/blob/master/xAPI-Communication.md
-        $more = $hasMore ? $this->statementContinuationManager->createMoreUrl($parameterBag->all(), $limit, $offset) : null;
+        $more = $hasMore ? $this->statementContinuationManager->createMoreUrl(
+            $parameterBag->all(),
+            $limit,
+            $offset,
+            (string) $request->attributes->get('_route', XapiRoute::STATEMENT_GET)
+        ) : null;
 
         return $this->buildMultiStatementsResponse($request, $statements, $includeAttachments, $more, $format);
     }

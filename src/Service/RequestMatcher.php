@@ -23,15 +23,7 @@ final class RequestMatcher
             return false;
         }
 
-        $request = $kernelEvent->getRequest();
-
-        if (!$request->attributes->has(XapiAttribute::LRS_ROUTE)) {
-            return false;
-        }
-
-        return str_starts_with(
-                $request->attributes->get('_route', ''),
-                XapiAttribute::ROUTE_PREFIX,
-            );
+        // Not the name of the route: an application can add a prefix to it
+        return $kernelEvent->getRequest()->attributes->has(XapiAttribute::LRS_ROUTE);
     }
 }

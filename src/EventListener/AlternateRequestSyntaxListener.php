@@ -18,6 +18,7 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\RouterInterface;
 use Throwable;
+use Xabbuh\XApi\Common\Exception\AccessDeniedException;
 use Xabbuh\XApi\Common\Exception\BadRequestException;
 use XApi\LrsBundle\App\XapiAttribute;
 use XApi\LrsBundle\App\XapiHeader;
@@ -32,9 +33,16 @@ use XApi\LrsBundle\App\XapiHeader;
 #[AsEventListener(event: KernelEvents::REQUEST, method: 'onKernelRequest', priority: 35)]
 final readonly class AlternateRequestSyntaxListener
 {
-    public function __construct(private RouterInterface $router) { }
+    /**
+     * @param string[] $allowedOrigins
+     */
+    public function __construct(
+        private RouterInterface $router,
+        private array $allowedOrigins
+    ) { }
 
     /**
+     * @throws AccessDeniedException
      * @throws BadRequestException
      */
     public function onKernelRequest(RequestEvent $requestEvent): void
@@ -55,6 +63,11 @@ final readonly class AlternateRequestSyntaxListener
 
         if (!$this->isXapiRoute($request)) {
             return;
+        }
+
+        // A form of any website can send this syntax: the browser doesn't ask first, unlike for the other xAPI requests
+        if (!$this->isAllowedOrigin($request)) {
+            throw new AccessDeniedException('The alternate request syntax is not allowed from this origin.');
         }
 
         if (!in_array($method, [Request::METHOD_GET, Request::METHOD_PUT, Request::METHOD_DELETE, Request::METHOD_POST], true)) {
@@ -137,6 +150,20 @@ final readonly class AlternateRequestSyntaxListener
         }
         
         return null;
+    }
+
+    private function isAllowedOrigin(Request $request): bool
+    {
+        $origin = $request->headers->get('Origin');
+
+        // Browsers always send it from another website
+        if (null === $origin) {
+            return true;
+        }
+
+        // The scheme isn't compared: it can differ behind a proxy
+        return in_array($origin, $this->allowedOrigins, true)
+            || parse_url($origin, PHP_URL_HOST) === $request->getHost();
     }
 
     private function isXapiRoute(Request $request): bool

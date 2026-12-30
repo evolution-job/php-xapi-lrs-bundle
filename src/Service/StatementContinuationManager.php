@@ -17,6 +17,7 @@ use Symfony\Contracts\Cache\ItemInterface;
 use Xabbuh\XApi\Common\Exception\BadRequestException;
 use Xabbuh\XApi\Common\Exception\NotFoundException;
 use Xabbuh\XApi\Model\IRL;
+use XApi\LrsBundle\App\XapiRoute;
 
 /**
  * @author Mathieu Boldo <mathieu.boldo@entrili.com>
@@ -63,9 +64,10 @@ final readonly class StatementContinuationManager
 
     /**
      * @param array<string, mixed> $queryParameters
+     * @param string $route name of the current route, with the prefix added by the application
      * @throws InvalidArgumentException
      */
-    public function createMoreUrl(array $queryParameters, int $limit, int $offset): IRL
+    public function createMoreUrl(array $queryParameters, int $limit, int $offset, string $route = XapiRoute::STATEMENT_GET): IRL
     {
         // Keep the full next-page query server-side so the xAPI "more" URL stays
         // opaque while preserving every filter from the original request.
@@ -82,6 +84,6 @@ final readonly class StatementContinuationManager
             return $nextParameters;
         });
 
-        return IRL::fromString($this->router->generate('xapi_lrs.statement.get', ['moreId' => $moreId]));
+        return IRL::fromString($this->router->generate($route, ['moreId' => $moreId]));
     }
 }

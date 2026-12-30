@@ -10,6 +10,8 @@
 namespace XApi\LrsBundle\Tests\EventListener;
 
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -26,11 +28,42 @@ use XApi\LrsBundle\Service\RequestMatcher;
  */
 class ExceptionListenerTest extends TestCase
 {
+    private BufferingLogger $logger;
+
+    protected function setUp(): void
+    {
+        $this->logger = new BufferingLogger();
+    }
+
+    public function testAnUnexpectedExceptionIsLoggedAndItsMessageStaysPrivate(): void
+    {
+        $exception = new RuntimeException('Connection details');
+        $event = $this->createExceptionEvent($exception);
+
+        new ExceptionListener($this->logger, new RequestMatcher())->onKernelException($event);
+
+        self::assertSame(500, $event->getResponse()?->getStatusCode());
+        self::assertSame('Internal Server Error', $event->getResponse()?->getContent());
+
+        $logs = $this->logger->cleanLogs();
+        self::assertCount(1, $logs);
+        self::assertSame('error', $logs[0][0]);
+        self::assertSame($exception, $logs[0][2]['exception']);
+        self::assertSame('xapi_lrs.statement.get', $logs[0][2]['route']);
+    }
+
+    public function testARefusedRequestIsNotLogged(): void
+    {
+        new ExceptionListener($this->logger, new RequestMatcher())->onKernelException($this->createExceptionEvent(new BadRequestException('Invalid request')));
+
+        self::assertSame([], $this->logger->cleanLogs());
+    }
+
     public function testPackageBadRequestExceptionBecomesABadRequestResponse(): void
     {
         $event = $this->createExceptionEvent(new BadRequestException('Invalid request'));
 
-        new ExceptionListener(new RequestMatcher())->onKernelException($event);
+        new ExceptionListener($this->logger, new RequestMatcher())->onKernelException($event);
 
         self::assertSame(400, $event->getResponse()?->getStatusCode());
         self::assertSame('Invalid request', $event->getResponse()?->getContent());
@@ -41,7 +74,7 @@ class ExceptionListenerTest extends TestCase
     {
         $event = $this->createExceptionEvent(new ConflictException('Statement conflict'));
 
-        new ExceptionListener(new RequestMatcher())->onKernelException($event);
+        new ExceptionListener($this->logger, new RequestMatcher())->onKernelException($event);
 
         self::assertSame(409, $event->getResponse()?->getStatusCode());
         self::assertSame('Statement conflict', $event->getResponse()?->getContent());
@@ -52,7 +85,7 @@ class ExceptionListenerTest extends TestCase
     {
         $event = $this->createExceptionEvent(new NotFoundException('Statement not found'));
 
-        new ExceptionListener(new RequestMatcher())->onKernelException($event);
+        new ExceptionListener($this->logger, new RequestMatcher())->onKernelException($event);
 
         self::assertSame(404, $event->getResponse()?->getStatusCode());
         self::assertSame('Statement not found', $event->getResponse()?->getContent());

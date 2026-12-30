@@ -10,6 +10,7 @@
 namespace spec\XApi\LrsBundle\EventListener;
 
 use PhpSpec\ObjectBehavior;
+use Psr\Log\LoggerInterface;
 use XApi\LrsBundle\Service\RequestMatcher;
 
 /**
@@ -17,9 +18,8 @@ use XApi\LrsBundle\Service\RequestMatcher;
  */
 class ExceptionListenerSpec extends ObjectBehavior
 {
-    public function let(): void
+    public function let(LoggerInterface $logger): void
     {
-        $requestMatcher = new RequestMatcher();
-        $this->beConstructedWith($requestMatcher);
+        $this->beConstructedWith($logger, new RequestMatcher());
     }
 }

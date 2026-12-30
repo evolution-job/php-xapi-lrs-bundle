@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
+use XApi\LrsBundle\App\XapiRoute;
 use XApi\LrsBundle\LaunchToken\LaunchToken;
 use XApi\LrsBundle\LaunchToken\LaunchTokenManager;
 use XApi\LrsBundle\LaunchToken\LaunchTokenMode;
@@ -92,7 +93,7 @@ final readonly class LaunchTokenListener
 
         return $this->requestMatcher->matches($requestEvent)
             && !$request->isMethod(Request::METHOD_OPTIONS)
-            && 'xapi_lrs.about.get' !== $request->attributes->get('_route');
+            && 'xapi_lrs.about.get' !== XapiRoute::name($request);
     }
 
     private function log(Request $request, LaunchTokenViolation $launchTokenViolation): void

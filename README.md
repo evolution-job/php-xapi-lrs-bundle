@@ -73,7 +73,7 @@ Installation
         type: orm
         object_manager_service: doctrine.orm.entity_manager
         allowed_origins:
-            - 'https://*.mydomain.com'
+            - 'https://activities.mydomain.com' # exact origin, without wildcard
         # optional, default values:
         document_content_types:
             - 'application/json'
@@ -90,14 +90,24 @@ Installation
   documents. Other types are refused with a `415` response. Only add the types
   your activities need.
 
+  `allowed_origins` lists the websites that run the activities. They can read the
+  responses, and use the alternate request syntax (`?method=PUT`). This syntax is
+  refused with a `403` response from any other website, except the host of the LRS.
+
   `launch_token`: see [Launch tokens](#launch-tokens).
 
 - **ROUTING**: Add this to your routes ( `./config/routes.yaml` )
 ```
     xapi:
-        resource: "@XApiLrsBundle/Resources/config/routing.xml"
+        resource: "@XApiLrsBundle/Resources/config/routing.yaml"
         prefix:   /lrs
 ```
+
+- **ACCESS CONTROL**: by default, the bundle accepts every request. Protect the
+  prefix of the routes with a firewall of your application, or with the
+  [launch tokens](#launch-tokens) in `enforce` mode.
+
+- **LOGS**: the unexpected errors (`500` responses) use the Monolog channel `xapi`.
 
 - **DOCTRINE ORM CONFIGURATION**: add to `./config/packages/doctrine.yaml`
 ```

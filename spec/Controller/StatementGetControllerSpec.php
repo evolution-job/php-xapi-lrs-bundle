@@ -277,6 +277,7 @@ class StatementGetControllerSpec extends ObjectBehavior
         StatementResultSerializerInterface $statementResultSerializer,
         StatementsFilterFactory $statementsFilterFactory,
     ): void {
+        $request->attributes = new ParameterBag(['_route' => 'xapi_lrs.statement.get']);
         $request->query = new InputBag(['limit' => 1, 'offset' => 1]);
         $request->isMethod(Request::METHOD_HEAD)->willReturn(false);
         $statementsFilter = new StatementsFilter();
