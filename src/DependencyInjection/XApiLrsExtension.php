@@ -15,6 +15,7 @@ use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
 use XApi\LrsBundle\EventListener\LaunchTokenListener;
 use XApi\LrsBundle\LaunchToken\LaunchTokenMode;
 
@@ -79,7 +80,7 @@ final class XApiLrsExtension extends Extension
     }
 
     /**
-     * @param array{lifetime: int, mode: string, secret: string} $config
+     * @param array{lifetime: int, mode: string, revocation_checker: ?string, secret: string} $config
      *
      * @throws Exception
      */
@@ -96,6 +97,11 @@ final class XApiLrsExtension extends Extension
 
         $yamlFileLoader->load('launch_token.yaml');
 
-        $container->getDefinition(LaunchTokenListener::class)->setArgument('$launchTokenMode', $mode);
+        $container->getDefinition(LaunchTokenListener::class)
+            ->setArgument('$launchTokenMode', $mode)
+            ->setArgument(
+                '$launchTokenRevocationChecker',
+                null === $config['revocation_checker'] ? null : new Reference($config['revocation_checker'])
+            );
     }
 }

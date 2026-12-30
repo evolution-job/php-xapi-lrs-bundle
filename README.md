@@ -83,6 +83,7 @@ Installation
         launch_token:
             mode: disabled # disabled, report or enforce
             lifetime: 43200 # in seconds
+            revocation_checker: ~ # optional service, to refuse a token before its expiration
             secret: '%kernel.secret%'
 ```
 
@@ -180,7 +181,13 @@ $query = http_build_query([
   and an activity can only void the statements of its own agent and registration.
 - The logs use the Monolog channel `xapi_auth`. They never contain the token.
 - `/about` and the `OPTIONS` requests stay public.
-- A token can't be revoked before its expiration.
+- A token is valid until its expiration, unless your application refuses it earlier: set
+  `revocation_checker` to the identifier of a service that implements
+  `XApi\LrsBundle\LaunchToken\LaunchTokenRevocationCheckerInterface`. It is called for each
+  request with a valid token. For example, refuse the tokens of a registration that was
+  removed. To revoke the tokens already created, and not the next ones, store
+  `LaunchTokenManager::getExpiration()` and refuse the tokens that expire until this date
+  (`$launchToken->expiresAt`).
 
 Endpoints
 ---------

@@ -1,6 +1,12 @@
 CHANGELOG
 =========
 
+0.7.6
+-----
+
+- launch tokens: add the optional `revocation_checker` configuration, to refuse a token before its expiration, and `LaunchTokenManager::getExpiration()`
+- require `php-xapi/repository-doctrine-orm` 0.7.4: each statement keeps its own context, **update the schema of your database**
+
 0.7.5
 -----
 

@@ -24,6 +24,7 @@ use XApi\LrsBundle\DependencyInjection\Configuration;
 use XApi\LrsBundle\LaunchToken\LaunchTokenManager;
 use XApi\LrsBundle\Tests\App\InMemoryStatementRepository;
 use XApi\LrsBundle\Tests\App\LaunchTokenKernel;
+use XApi\LrsBundle\Tests\App\RegistrationRevocationChecker;
 use XApi\Repository\Api\StatementRepositoryInterface;
 
 /**
@@ -274,6 +275,21 @@ final class LaunchTokenTest extends WebTestCase
         $this->assertViolation('expired', Response::HTTP_UNAUTHORIZED, $request, $this->token(now: '-13 hours'));
     }
 
+    public function testARevokedTokenIsRefused(): void
+    {
+        $registration = RegistrationRevocationChecker::REVOKED_REGISTRATION;
+
+        // Refused for every request, before its scope is checked
+        foreach ([$registration, self::REGISTRATION] as $requestedRegistration) {
+            $this->assertViolation(
+                'revoked',
+                Response::HTTP_UNAUTHORIZED,
+                ['POST', '/statements', [], self::statement($requestedRegistration)],
+                $this->token($registration)
+            );
+        }
+    }
+
     public function testTheAlternateRequestSyntaxIsChecked(): void
     {
         $this->start('enforce');
@@ -325,7 +341,7 @@ final class LaunchTokenTest extends WebTestCase
     {
         $config = new Processor()->processConfiguration(new Configuration(), [['type' => 'in_memory']]);
 
-        self::assertSame(['mode' => 'disabled', 'lifetime' => 43200, 'secret' => '%kernel.secret%'], $config['launch_token']);
+        self::assertSame(['mode' => 'disabled', 'lifetime' => 43200, 'revocation_checker' => null, 'secret' => '%kernel.secret%'], $config['launch_token']);
     }
 
     public function testAnUnknownModeIsRefused(): void

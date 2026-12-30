@@ -21,6 +21,7 @@ use XApi\LrsBundle\App\XapiRoute;
 use XApi\LrsBundle\LaunchToken\LaunchToken;
 use XApi\LrsBundle\LaunchToken\LaunchTokenManager;
 use XApi\LrsBundle\LaunchToken\LaunchTokenMode;
+use XApi\LrsBundle\LaunchToken\LaunchTokenRevocationCheckerInterface;
 use XApi\LrsBundle\LaunchToken\LaunchTokenScopeChecker;
 use XApi\LrsBundle\LaunchToken\LaunchTokenViolation;
 use XApi\LrsBundle\Service\RequestMatcher;
@@ -44,7 +45,8 @@ final readonly class LaunchTokenListener
         private LaunchTokenMode $launchTokenMode,
         private LaunchTokenScopeChecker $launchTokenScopeChecker,
         private LoggerInterface $logger,
-        private RequestMatcher $requestMatcher
+        private RequestMatcher $requestMatcher,
+        private ?LaunchTokenRevocationCheckerInterface $launchTokenRevocationChecker = null
     ) { }
 
     public function authenticate(RequestEvent $requestEvent): void
@@ -55,6 +57,10 @@ final readonly class LaunchTokenListener
 
         $request = $requestEvent->getRequest();
         $result = $this->launchTokenManager->read($request->headers->get('Authorization'));
+
+        if ($result instanceof LaunchToken && true === $this->launchTokenRevocationChecker?->isRevoked($result)) {
+            $result = LaunchTokenViolation::Revoked;
+        }
 
         if ($result instanceof LaunchTokenViolation && LaunchTokenMode::Enforce === $this->launchTokenMode) {
             $this->refuse($request, $result);

@@ -32,6 +32,8 @@ enum LaunchTokenViolation: string
 
     case RegistrationMismatch = 'registration mismatch';
 
+    case Revoked = 'revoked';
+
     case VoidedStatementMismatch = 'voided statement mismatch';
 
     public function getStatusCode(): int
@@ -39,7 +41,8 @@ enum LaunchTokenViolation: string
         return match ($this) {
             self::Expired,
             self::Invalid,
-            self::Missing                 => Response::HTTP_UNAUTHORIZED,
+            self::Missing,
+            self::Revoked                 => Response::HTTP_UNAUTHORIZED,
             self::AgentMismatch,
             self::ReadOnlyResource,
             self::RegistrationMismatch,

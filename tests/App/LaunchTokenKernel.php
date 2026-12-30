@@ -29,7 +29,11 @@ final class LaunchTokenKernel extends TestingKernel
         parent::registerContainerConfiguration($loader);
 
         $loader->load(function (ContainerBuilder $container): void {
-            $container->loadFromExtension('xapi_lrs', ['launch_token' => ['mode' => $this->environment]]);
+            $container->loadFromExtension('xapi_lrs', ['launch_token' => [
+                'mode'               => $this->environment,
+                'revocation_checker' => RegistrationRevocationChecker::class,
+            ]]);
+            $container->register(RegistrationRevocationChecker::class);
 
             $container->register(StatementRepositoryInterface::class, InMemoryStatementRepository::class)->setPublic(true);
             $container->register('logger', BufferingLogger::class)->setPublic(true);

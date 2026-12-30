@@ -92,6 +92,21 @@ final class LaunchTokenManagerTest extends TestCase
         self::assertSame(LaunchTokenViolation::Expired, $this->read($token, '+3600 seconds'));
     }
 
+    public function testTheExpirationOfTheTokensAlreadyCreatedIsKnown(): void
+    {
+        $expiration = $this->launchTokenManager->getExpiration(new DateTimeImmutable(self::NOW));
+        $token = $this->read($this->create('123', '456'));
+        $nextToken = $this->launchTokenManager->read(
+            $this->launchTokenManager->create('123', '456', new DateTimeImmutable(self::NOW)->modify('+1 second')),
+            new DateTimeImmutable(self::NOW)
+        );
+
+        self::assertInstanceOf(LaunchToken::class, $token);
+        self::assertInstanceOf(LaunchToken::class, $nextToken);
+        self::assertEquals($expiration, $token->expiresAt);
+        self::assertGreaterThan($expiration, $nextToken->expiresAt);
+    }
+
     public function testNoHeaderIsAMissingToken(): void
     {
         self::assertSame(LaunchTokenViolation::Missing, $this->read(null));

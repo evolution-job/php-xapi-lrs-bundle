@@ -22,7 +22,8 @@ use InvalidArgumentException;
  *
  *     Basic base64(<registration>:<expiration>.<agent name>[.<agent home page>].<signature>)
  *
- * The value is signed, not stored: it can't be revoked before its expiration.
+ * The value is signed, not stored: see {@link LaunchTokenRevocationCheckerInterface} to refuse it before
+ * its expiration.
  *
  * @author Mathieu Boldo <mathieu.boldo@entrili.com>
  */
@@ -70,7 +71,7 @@ final readonly class LaunchTokenManager
             throw new InvalidArgumentException('The agent home page must not be empty.');
         }
 
-        $expiration = ($now ?? new DateTimeImmutable())->getTimestamp() + $this->lifetime;
+        $expiration = $this->getExpiration($now)->getTimestamp();
 
         $parts = [
             $expiration,
@@ -80,6 +81,15 @@ final readonly class LaunchTokenManager
         ];
 
         return sprintf('%s %s', self::SCHEME, base64_encode($registration.':'.implode('.', $parts)));
+    }
+
+    /**
+     * Expiration of a token created now. The tokens created until now all expire at this date at the latest:
+     * store it to revoke them, without refusing the tokens created later.
+     */
+    public function getExpiration(?DateTimeImmutable $now = null): DateTimeImmutable
+    {
+        return new DateTimeImmutable('@'.(($now ?? new DateTimeImmutable())->getTimestamp() + $this->lifetime));
     }
 
     /**
