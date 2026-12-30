@@ -107,6 +107,9 @@ Installation
   prefix of the routes with a firewall of your application, or with the
   [launch tokens](#launch-tokens) in `enforce` mode.
 
+- **AUTHORITY**: the `authority` of the statements sent by the clients is ignored, and
+  no other one is stored.
+
 - **LOGS**: the unexpected errors (`500` responses) use the Monolog channel `xapi`.
 
 - **DOCTRINE ORM CONFIGURATION**: add to `./config/packages/doctrine.yaml`
@@ -158,19 +161,23 @@ Create one each time an activity is launched, with
 ```php
 $query = http_build_query([
     'endpoint'     => $endpoint,
-    'auth'         => $launchTokenManager->create($registration, $accountName),
+    'auth'         => $launchTokenManager->create($registration, $accountName, agentHomePage: $accountHomePage),
     'actor'        => $actor,
     'registration' => $registration,
 ], encoding_type: PHP_QUERY_RFC3986);
 ```
 
-- The agent must be identified by an account: `$accountName` is the name of this account.
+- The agent must be identified by an account: `$accountName` is the name of this account,
+  and `$accountHomePage` its home page, exactly as in `actor`. The home page is optional:
+  without it, only the name is checked.
 - Encode the token with RFC 3986 (`rawurlencode()`, `url_encode` in Twig): activities
   don't always read a `+` as a space.
 - `report` accepts every request, and logs those that `enforce` would refuse. Use it
   first, to check your activities.
 - `enforce` answers `401` without a valid token, and `403` for another agent or
   registration.
+- With a token, the activity profiles are read-only, because all the agents share them,
+  and an activity can only void the statements of its own agent and registration.
 - The logs use the Monolog channel `xapi_auth`. They never contain the token.
 - `/about` and the `OPTIONS` requests stay public.
 - A token can't be revoked before its expiration.

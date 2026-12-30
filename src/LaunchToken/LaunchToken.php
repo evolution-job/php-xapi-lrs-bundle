@@ -22,10 +22,12 @@ final readonly class LaunchToken
 {
     /**
      * @param string $agentName name of the account that identifies the agent
+     * @param string|null $agentHomePage home page of this account, null when the token doesn't limit it
      */
     public function __construct(
         public string $registration,
         public string $agentName,
-        public DateTimeImmutable $expiresAt
+        public DateTimeImmutable $expiresAt,
+        public ?string $agentHomePage = null
     ) { }
 }

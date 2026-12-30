@@ -1,6 +1,17 @@
 CHANGELOG
 =========
 
+0.7.4
+-----
+
+- launch tokens: add the optional `$agentHomePage` argument to `LaunchTokenManager::create()`, to also check the home page of the account
+- launch tokens: activity profiles are read-only, and an activity can only void the statements of its own agent and registration
+- refuse `offset` in the statement queries (not an xAPI parameter), the `more` links don't change
+- ignore the `authority` of the statements sent by the clients
+- keep the content of the attachments sent with the alternate request syntax, instead of a `fileUrl`
+- refuse control characters in the `contentType` and `sha2` of the attachments
+- require `php-xapi/repository-doctrine-orm` 0.7.2
+
 0.7.3
 -----
 

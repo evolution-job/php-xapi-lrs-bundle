@@ -262,6 +262,14 @@ class StatementGetControllerSpec extends ObjectBehavior
         $this->shouldThrow(BadRequestException::class)->during('getStatements', [$request]);
     }
 
+    public function it_rejects_an_offset(): void
+    {
+        $request = new Request();
+        $request->query->set('offset', '1');
+
+        $this->shouldThrow(BadRequestException::class)->during('getStatements', [$request]);
+    }
+
     public function it_rejects_unsupported_statement_formats(): void
     {
         $request = new Request();
@@ -278,7 +286,7 @@ class StatementGetControllerSpec extends ObjectBehavior
         StatementsFilterFactory $statementsFilterFactory,
     ): void {
         $request->attributes = new ParameterBag(['_route' => 'xapi_lrs.statement.get']);
-        $request->query = new InputBag(['limit' => 1, 'offset' => 1]);
+        $request->query = new InputBag(['limit' => 1]);
         $request->isMethod(Request::METHOD_HEAD)->willReturn(false);
         $statementsFilter = new StatementsFilter();
         $statementsFilterFactory->createFromParameterBag(Argument::type(ParameterBag::class))->willReturn($statementsFilter);
@@ -293,7 +301,7 @@ class StatementGetControllerSpec extends ObjectBehavior
                 && 1 === preg_match('/\A[a-f0-9]{64}\z/', $parameters['moreId']))
         )->willReturn('/statements?moreId='.str_repeat('a', 64));
         $irl = IRL::fromString('/statements?moreId='.str_repeat('a', 64));
-        $statementResult = new StatementResult([$statements[1]], $irl);
+        $statementResult = new StatementResult([$statements[0]], $irl);
 
         $statementResultSerializer->serializeStatementResult($statementResult)->shouldBeCalled()->willReturn(StatementResultJsonFixtures::getStatementResultWithMore());
 

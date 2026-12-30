@@ -56,6 +56,23 @@ class AttachmentResponseSpec extends ObjectBehavior
         $this->headers->get('Content-Type')->shouldBe($this->attachment->getContentType());
     }
 
+    public function it_should_keep_each_header_on_one_line(): void
+    {
+        $this->beConstructedWith(new Attachment(
+            $this->attachment->getUsageType(),
+            "text/plain\r\nX-Other: 1",
+            $this->attachment->getLength(),
+            "abc\r\nX-Other: 1",
+            $this->attachment->getDisplay(),
+            content: ''
+        ));
+
+        $this->prepare(new Request());
+
+        $this->headers->get('Content-Type')->shouldBe('text/plain X-Other: 1');
+        $this->headers->get('X-Experience-API-Hash')->shouldBe('abc X-Other: 1');
+    }
+
     public function it_should_set_Content_Transfer_Encoding_header_equals_to_binary(): void
     {
         $request = new Request();

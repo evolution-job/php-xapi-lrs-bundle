@@ -20,6 +20,7 @@ use Xabbuh\XApi\DataFixtures\StatementFixtures;
 use Xabbuh\XApi\Serializer\StatementSerializerInterface;
 use Xabbuh\XApi\Serializer\StateSerializerInterface;
 use XApi\Fixtures\Json\StatementJsonFixtures;
+use XApi\LrsBundle\App\XapiAttribute;
 use XApi\LrsBundle\Service\MultipartStatementParser;
 use XApi\LrsBundle\Service\RequestDeserializer;
 use XApi\LrsBundle\Service\RequestMatcher;
@@ -33,6 +34,7 @@ class SerializerListenerSpec extends ObjectBehavior
     public function let(StatementSerializerInterface $statementSerializer, StateSerializerInterface $stateSerializer, RequestEvent $requestEvent, Request $request, ParameterBag $parameterBag): void
     {
         $parameterBag->has('xapi_lrs.route')->willReturn(true);
+        $parameterBag->get(XapiAttribute::ATTACHMENTS)->willReturn(null);
         $request->attributes = $parameterBag;
         $request->headers = new HeaderBag();
 

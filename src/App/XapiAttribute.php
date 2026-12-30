@@ -16,5 +16,8 @@ namespace XApi\LrsBundle\App;
  */
 final class XapiAttribute
 {
+    /** Files sent with the alternate request syntax: ['<SHA-256 hash>' => ['content' => '<content>']] */
+    public const string ATTACHMENTS = '_xapi_lrs_attachments';
+
     public const string LRS_ROUTE = 'xapi_lrs.route';
 }

@@ -28,13 +28,22 @@ enum LaunchTokenViolation: string
 
     case Missing = 'missing';
 
+    case ReadOnlyResource = 'read-only resource';
+
     case RegistrationMismatch = 'registration mismatch';
+
+    case VoidedStatementMismatch = 'voided statement mismatch';
 
     public function getStatusCode(): int
     {
         return match ($this) {
-            self::Expired, self::Invalid, self::Missing     => Response::HTTP_UNAUTHORIZED,
-            self::AgentMismatch, self::RegistrationMismatch => Response::HTTP_FORBIDDEN,
+            self::Expired,
+            self::Invalid,
+            self::Missing                 => Response::HTTP_UNAUTHORIZED,
+            self::AgentMismatch,
+            self::ReadOnlyResource,
+            self::RegistrationMismatch,
+            self::VoidedStatementMismatch => Response::HTTP_FORBIDDEN,
         };
     }
 }

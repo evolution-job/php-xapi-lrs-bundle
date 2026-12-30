@@ -10,12 +10,15 @@
 namespace spec\XApi\LrsBundle\Controller;
 
 use PhpSpec\ObjectBehavior;
+use Prophecy\Argument;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Xabbuh\XApi\Common\Exception\BadRequestException;
 use Xabbuh\XApi\Common\Exception\ConflictException;
 use Xabbuh\XApi\Common\Exception\NotFoundException;
+use Xabbuh\XApi\DataFixtures\ActorFixtures;
 use Xabbuh\XApi\DataFixtures\StatementFixtures;
+use Xabbuh\XApi\Model\Statement;
 use Xabbuh\XApi\Model\StatementId;
 use XApi\Repository\Api\StatementRepositoryInterface;
 
@@ -65,6 +68,36 @@ class StatementPutControllerSpec extends ObjectBehavior
 
         $response->shouldHaveType(Response::class);
         $response->getStatusCode()->shouldReturn(Response::HTTP_NO_CONTENT);
+    }
+
+    public function it_ignores_the_authority_of_the_request(StatementRepositoryInterface $statementRepository): void
+    {
+        $statement = StatementFixtures::getTypicalStatement()->withAuthority(ActorFixtures::getTypicalAgent());
+        $request = new Request();
+        $request->query->set('statementId', $statement->getId()->getValue());
+
+        $statementRepository->findStatementById($statement->getId())->willThrow(new NotFoundException(''));
+        $statementRepository->storeStatement(Argument::that(static fn(Statement $statement): bool => null === $statement->getAuthority()))
+            ->shouldBeCalled()
+            ->willReturn($statement->getId());
+
+        $this->beConstructedWith($statementRepository);
+
+        $this->putStatements($request, $statement);
+    }
+
+    public function it_accepts_again_a_statement_stored_with_an_authority(StatementRepositoryInterface $statementRepository): void
+    {
+        $statement = StatementFixtures::getTypicalStatement()->withAuthority(ActorFixtures::getTypicalAgent());
+        $request = new Request();
+        $request->query->set('statementId', $statement->getId()->getValue());
+
+        $statementRepository->findStatementById($statement->getId())->willReturn($statement);
+        $statementRepository->storeStatement(Argument::cetera())->shouldNotBeCalled();
+
+        $this->beConstructedWith($statementRepository);
+
+        $this->putStatements($request, $statement)->getStatusCode()->shouldReturn(Response::HTTP_NO_CONTENT);
     }
 
     public function it_throws_a_ConflictException_if_the_id_parameter_and_the_statement_id_do_not_match_during_a_put_request(StatementRepositoryInterface $statementRepository): void

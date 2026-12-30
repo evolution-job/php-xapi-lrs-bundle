@@ -44,7 +44,7 @@ final readonly class StatementPutController
         try {
             $existingStatement = $this->statementRepository->findStatementById($statement->getId());
 
-            if (!$existingStatement->equals($statement)) {
+            if (!$existingStatement->withAuthority()->equals($statement)) {
                 throw new ConflictException('The new statement is not equal to an existing statement with the same id.');
             }
         } catch (NotFoundException) {
@@ -75,6 +75,7 @@ final readonly class StatementPutController
             throw new ConflictException(sprintf('Id parameter ("%s") and statement id ("%s") do not match.', $id, $statement->getId()->getValue()));
         }
 
-        return $statement;
+        // The client can't choose it
+        return $statement->withAuthority();
     }
 }

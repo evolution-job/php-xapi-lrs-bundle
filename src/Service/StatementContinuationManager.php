@@ -42,6 +42,11 @@ final readonly class StatementContinuationManager
         $parameters = $request->query->all();
 
         if (!array_key_exists('moreId', $parameters)) {
+            // Not an xAPI parameter: only the saved queries of the next pages have it
+            if (array_key_exists('offset', $parameters)) {
+                throw new BadRequestException('Unrecognized query parameter(s): "offset".');
+            }
+
             return $parameters;
         }
 

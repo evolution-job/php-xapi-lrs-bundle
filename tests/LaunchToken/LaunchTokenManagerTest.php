@@ -38,6 +38,7 @@ final class LaunchTokenManagerTest extends TestCase
         self::assertInstanceOf(LaunchToken::class, $token);
         self::assertSame($registration, $token->registration);
         self::assertSame($agentName, $token->agentName);
+        self::assertNull($token->agentHomePage);
         self::assertSame('2027-01-01 13:00:00', $token->expiresAt->format('Y-m-d H:i:s'));
     }
 
@@ -49,6 +50,33 @@ final class LaunchTokenManagerTest extends TestCase
         yield 'numbers' => ['123', '456'];
         yield 'uuid and email' => ['0190b0a6-7d0c-7f4e-8d5b-5c1f3f2f9a10', 'a.b@example.org'];
         yield 'other characters' => ['a.b-c', 'é: ~/+=?'];
+    }
+
+    public function testTheTokenGivesBackTheHomePageOfItsAgent(): void
+    {
+        $token = $this->read($this->create('123', '456', 'https://example.org:8443/é'));
+
+        self::assertInstanceOf(LaunchToken::class, $token);
+        self::assertSame('123', $token->registration);
+        self::assertSame('456', $token->agentName);
+        self::assertSame('https://example.org:8443/é', $token->agentHomePage);
+    }
+
+    public function testTheHomePageCannotBeChangedRemovedOrAdded(): void
+    {
+        $credentials = (string) base64_decode(substr($this->create('123', '456', 'https://example.org'), 6));
+        [$start, $agentName, $homePage, $signature] = explode('.', $credentials);
+        [, , $otherSignature] = explode('.', (string) base64_decode(substr($this->create('123', '456'), 6)));
+
+        $changed = [
+            'changed' => [$start, $agentName, 'aHR0cHM6Ly9vdGhlci5vcmc', $signature],
+            'removed' => [$start, $agentName, $signature],
+            'added'   => [$start, $agentName, $homePage, $otherSignature],
+        ];
+
+        foreach ($changed as $change => $parts) {
+            self::assertSame(LaunchTokenViolation::Invalid, $this->read('Basic '.base64_encode(implode('.', $parts))), $change);
+        }
     }
 
     public function testTheTokenIsAnHttpBasicHeader(): void
@@ -116,21 +144,22 @@ final class LaunchTokenManagerTest extends TestCase
     }
 
     #[DataProvider('provideInvalidArguments')]
-    public function testTheArgumentsAreChecked(string $registration, string $agentName): void
+    public function testTheArgumentsAreChecked(string $registration, string $agentName, ?string $agentHomePage = null): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        $this->create($registration, $agentName);
+        $this->create($registration, $agentName, $agentHomePage);
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{0: string, 1: string, 2?: string}>
      */
     public static function provideInvalidArguments(): iterable
     {
         yield 'no registration' => ['', '456'];
         yield 'colon in the registration' => ['1:23', '456'];
         yield 'no agent' => ['123', ''];
+        yield 'empty home page' => ['123', '456', ''];
     }
 
     public function testTheSecretIsRequired(): void
@@ -140,9 +169,9 @@ final class LaunchTokenManagerTest extends TestCase
         new LaunchTokenManager('', 3600);
     }
 
-    private function create(string $registration, string $agentName): string
+    private function create(string $registration, string $agentName, ?string $agentHomePage = null): string
     {
-        return $this->launchTokenManager->create($registration, $agentName, new DateTimeImmutable(self::NOW));
+        return $this->launchTokenManager->create($registration, $agentName, new DateTimeImmutable(self::NOW), $agentHomePage);
     }
 
     private function read(?string $authorization, string $delay = '+0 second'): LaunchToken|LaunchTokenViolation

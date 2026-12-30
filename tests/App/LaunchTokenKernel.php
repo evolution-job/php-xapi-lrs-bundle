@@ -16,6 +16,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\ErrorHandler\BufferingLogger;
+use XApi\Repository\Api\StatementRepositoryInterface;
 
 /**
  * The name of the environment is the mode of the launch tokens.
@@ -30,6 +31,7 @@ final class LaunchTokenKernel extends TestingKernel
         $loader->load(function (ContainerBuilder $container): void {
             $container->loadFromExtension('xapi_lrs', ['launch_token' => ['mode' => $this->environment]]);
 
+            $container->register(StatementRepositoryInterface::class, InMemoryStatementRepository::class)->setPublic(true);
             $container->register('logger', BufferingLogger::class)->setPublic(true);
             $container->setAlias(LoggerInterface::class, 'logger');
         });

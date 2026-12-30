@@ -16,9 +16,11 @@ use Xabbuh\XApi\Common\Exception\BadRequestException;
 use Xabbuh\XApi\Common\Exception\UnsupportedStatementVersionException;
 use Xabbuh\XApi\Model\State;
 use Xabbuh\XApi\Model\Statement;
+use Xabbuh\XApi\Model\SubStatement;
 use Xabbuh\XApi\Serializer\Exception\DeserializationException;
 use Xabbuh\XApi\Serializer\StatementSerializerInterface;
 use Xabbuh\XApi\Serializer\StateSerializerInterface;
+use XApi\LrsBundle\App\XapiAttribute;
 
 /**
  * @author Mathieu Boldo <mathieu.boldo@entrili.com>
@@ -91,7 +93,7 @@ final readonly class RequestDeserializer
     {
         try {
             $content = $request->getContent() ?? '';
-            $attachments = [];
+            $attachments = $request->attributes->get(XapiAttribute::ATTACHMENTS) ?? [];
 
             if ($this->isMultipartRequest($request)) {
                 [$content, $attachments] = $this->multipartStatementParser->parse(
@@ -101,10 +103,16 @@ final readonly class RequestDeserializer
             }
 
             if (str_starts_with(ltrim($content), '[')) {
-                return $this->statementSerializer->deserializeStatements($content, $attachments);
+                $statements = $this->statementSerializer->deserializeStatements($content, $attachments);
+                array_walk($statements, $this->validateAttachments(...));
+
+                return $statements;
             }
 
-            return $this->statementSerializer->deserializeStatement($content, $attachments);
+            $statement = $this->statementSerializer->deserializeStatement($content, $attachments);
+            $this->validateAttachments($statement);
+
+            return $statement;
         } catch (UnsupportedStatementVersionException|InvalidArgumentException|DeserializationException) {
             throw $this->createBadRequestException('statement');
         }
@@ -146,6 +154,26 @@ final readonly class RequestDeserializer
         }
 
         return preg_match('/(?:^|;)\s*boundary\s*=/i', $contentType) === 1;
+    }
+
+    /**
+     * These values become headers when the attachments are read.
+     *
+     * @throws BadRequestException
+     */
+    private function validateAttachments(Statement $statement): void
+    {
+        $object = $statement->getObject();
+        $attachments = [
+            ...($statement->getAttachments() ?? []),
+            ...($object instanceof SubStatement ? $object->getAttachments() ?? [] : []),
+        ];
+
+        foreach ($attachments as $attachment) {
+            if (1 === preg_match('/[[:cntrl:]]/', $attachment->getContentType().$attachment->getSha2())) {
+                throw new BadRequestException('The contentType and sha2 of an attachment must not contain control characters.');
+            }
+        }
     }
 
     /**

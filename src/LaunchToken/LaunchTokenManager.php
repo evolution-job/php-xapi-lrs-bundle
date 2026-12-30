@@ -20,7 +20,7 @@ use InvalidArgumentException;
  *
  * It uses the HTTP Basic format, that every xAPI client supports:
  *
- *     Basic base64(<registration>:<expiration>.<agent name>.<signature>)
+ *     Basic base64(<registration>:<expiration>.<agent name>[.<agent home page>].<signature>)
  *
  * The value is signed, not stored: it can't be revoked before its expiration.
  *
@@ -48,9 +48,15 @@ final readonly class LaunchTokenManager
      * The value has to be encoded (RFC 3986) before it is added to a URL.
      *
      * @param string $agentName name of the account that identifies the agent
+     * @param string|null $agentHomePage home page of this account, exactly as in the "actor" launch parameter;
+     *                                   it isn't checked without it
      */
-    public function create(string $registration, string $agentName, ?DateTimeImmutable $now = null): string
-    {
+    public function create(
+        string $registration,
+        string $agentName,
+        ?DateTimeImmutable $now = null,
+        ?string $agentHomePage = null
+    ): string {
         // RFC 7617: the user part of the credentials can't contain a colon
         if ('' === $registration || str_contains($registration, ':')) {
             throw new InvalidArgumentException('The registration must not be empty, nor contain a colon.');
@@ -60,14 +66,20 @@ final readonly class LaunchTokenManager
             throw new InvalidArgumentException('The agent name must not be empty.');
         }
 
+        if ('' === $agentHomePage) {
+            throw new InvalidArgumentException('The agent home page must not be empty.');
+        }
+
         $expiration = ($now ?? new DateTimeImmutable())->getTimestamp() + $this->lifetime;
 
-        return sprintf('%s %s', self::SCHEME, base64_encode(sprintf('%s:%d.%s.%s',
-            $registration,
+        $parts = [
             $expiration,
             $this->encode($agentName),
-            $this->sign($registration, $expiration, $agentName)
-        )));
+            ...(null === $agentHomePage ? [] : [$this->encode($agentHomePage)]),
+            $this->sign($registration, $expiration, $agentName, $agentHomePage),
+        ];
+
+        return sprintf('%s %s', self::SCHEME, base64_encode($registration.':'.implode('.', $parts)));
     }
 
     /**
@@ -89,16 +101,17 @@ final readonly class LaunchTokenManager
 
         if (
             false === $credentials
-            || 1 !== preg_match('~^([^:]+):(\d{1,12})\.([\w-]+)\.([\w-]+)$~D', $credentials, $parts)
+            || 1 !== preg_match('~^([^:]+):(\d{1,12})\.([\w-]+)(?:\.([\w-]+))?\.([\w-]+)$~D', $credentials, $parts, PREG_UNMATCHED_AS_NULL)
         ) {
             return LaunchTokenViolation::Invalid;
         }
 
-        [, $registration, $expiration, $encodedAgentName, $signature] = $parts;
+        [, $registration, $expiration, $encodedAgentName, $encodedAgentHomePage, $signature] = $parts;
+        $agentHomePage = null === $encodedAgentHomePage ? null : $this->decode($encodedAgentHomePage);
         $agentName = $this->decode($encodedAgentName);
         $expiration = (int) $expiration;
 
-        if (!hash_equals($this->sign($registration, $expiration, $agentName), $signature)) {
+        if (!hash_equals($this->sign($registration, $expiration, $agentName, $agentHomePage), $signature)) {
             return LaunchTokenViolation::Invalid;
         }
 
@@ -106,7 +119,7 @@ final readonly class LaunchTokenManager
             return LaunchTokenViolation::Expired;
         }
 
-        return new LaunchToken($registration, $agentName, new DateTimeImmutable('@'.$expiration));
+        return new LaunchToken($registration, $agentName, new DateTimeImmutable('@'.$expiration), $agentHomePage);
     }
 
     private function decode(string $value): string
@@ -119,10 +132,16 @@ final readonly class LaunchTokenManager
         return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
     }
 
-    private function sign(string $registration, int $expiration, string $agentName): string
+    private function sign(string $registration, int $expiration, string $agentName, ?string $agentHomePage): string
     {
         // Encoded parts: two different tokens never give the same signed text
-        $text = implode('.', [self::PURPOSE, $this->encode($registration), $expiration, $this->encode($agentName)]);
+        $text = implode('.', [
+            self::PURPOSE,
+            $this->encode($registration),
+            $expiration,
+            $this->encode($agentName),
+            ...(null === $agentHomePage ? [] : [$this->encode($agentHomePage)]),
+        ]);
 
         return $this->encode(hash_hmac(self::ALGORITHM, $text, $this->secret, true));
     }

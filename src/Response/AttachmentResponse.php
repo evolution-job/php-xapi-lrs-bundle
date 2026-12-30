@@ -31,9 +31,9 @@ class AttachmentResponse extends Response
     #[Override]
     public function prepare(Request $request): static
     {
-        $this->headers->set('Content-Type', $this->attachment->getContentType());
+        $this->headers->set('Content-Type', $this->toHeaderValue($this->attachment->getContentType()));
         $this->headers->set('Content-Transfer-Encoding', 'binary');
-        $this->headers->set('X-Experience-API-Hash', $this->attachment->getSha2());
+        $this->headers->set('X-Experience-API-Hash', $this->toHeaderValue($this->attachment->getSha2()));
 
         return $this;
     }
@@ -71,5 +71,13 @@ class AttachmentResponse extends Response
     public function getContent(): string|false
     {
         return $this->attachment->getContent();
+    }
+
+    /**
+     * A header is always on one line.
+     */
+    private function toHeaderValue(string $value): string
+    {
+        return (string) preg_replace('/[[:cntrl:]]+/', ' ', $value);
     }
 }

@@ -96,10 +96,6 @@ final readonly class AlternateRequestSyntaxListener
         if (is_string($content)) {
             $request->request->remove('content');
 
-            if ($request->files->count() > 0) {
-                $content = $this->rebuildAttachments($content, $request);
-            }
-
             $request->initialize(
                 $request->query->all(),
                 $request->request->all(),
@@ -109,6 +105,10 @@ final readonly class AlternateRequestSyntaxListener
                 $request->server->all(),
                 $content
             );
+
+            if ($request->files->count() > 0) {
+                $request->attributes->set(XapiAttribute::ATTACHMENTS, $this->readAttachments($request->files->all()));
+            }
         }
 
         $statementIdFromForm = $request->request->get('statementId');
@@ -131,25 +131,6 @@ final readonly class AlternateRequestSyntaxListener
         if ($method === Request::METHOD_PUT && str_ends_with($request->getPathInfo(), '/statements')) {
             $this->validateStatementPutRequest($request, $statementIdFromForm);
         }
-    }
-
-    /**
-     * Search for a file uploaded whose SHA-256 hash matches the hash declared in the Statement.
-     */
-    private function findMatchingFileUrl(array $files, string $targetSha2): ?string
-    {
-        foreach ($files as $file) {
-            if ($file instanceof UploadedFile && $file->isValid()) {
-                $fileContent = file_get_contents($file->getPathname());
-
-                // Conformance xAPI: check hash SHA-2
-                if (hash('sha256', $fileContent) === $targetSha2) {
-                    return $file->getPathname();
-                }
-            }
-        }
-        
-        return null;
     }
 
     private function isAllowedOrigin(Request $request): bool
@@ -192,6 +173,26 @@ final readonly class AlternateRequestSyntaxListener
         return strtoupper(trim($method));
     }
 
+    /**
+     * The statement finds the content of its attachments with their hash.
+     *
+     * @param array<mixed> $files
+     * @return array<string, array{content: string}>
+     */
+    private function readAttachments(array $files): array
+    {
+        $attachments = [];
+
+        foreach ($files as $file) {
+            if ($file instanceof UploadedFile && $file->isValid()) {
+                $content = $file->getContent();
+                $attachments[hash('sha256', $content)] = ['content' => $content];
+            }
+        }
+
+        return $attachments;
+    }
+
     private function validateStatementPutRequest(Request $request, ?string $idFromForm): void
     {
         try {
@@ -217,43 +218,5 @@ final readonly class AlternateRequestSyntaxListener
         if ($idFromForm !== $idBody) {
             throw new BadRequestException('The "statementId" parameter must match the statement id inside the JSON body.');
         }
-    }
-
-    private function rebuildAttachments(string $content, Request $request): string
-    {
-        // Rebuild Attachments for PHP-XAPI-MODEL
-        try {
-            $statementData = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
-            $isBatch = !isset($statementData['actor']) && isset($statementData);
-            $statements = $isBatch ? $statementData : [$statementData];
-
-            foreach ($statements as &$statement) {
-
-                if (!isset($statement['attachments']) || !is_array($statement['attachments'])) {
-                    continue;
-                }
-
-                foreach ($statement['attachments'] as &$attachment) {
-                    if (!empty($attachment['fileUrl'])) {
-                        continue;
-                    }
-
-                    $fileContent = $this->findMatchingFileUrl($request->files->all(), $attachment['sha2'] ?? '');
-
-                    if ($fileContent !== null) {
-                        $attachment['fileUrl'] = $fileContent;
-                    }
-                }
-            }
-            
-            unset($statement, $attachment);
-
-            $content = json_encode($isBatch ? $statements : $statements[0], JSON_THROW_ON_ERROR);
-
-        } catch (JsonException) {
-            throw new BadRequestException('Invalid JSON payload while processing attachments.');
-        }
-
-        return $content;
     }
 }

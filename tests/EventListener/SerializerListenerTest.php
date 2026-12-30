@@ -15,8 +15,8 @@ use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Xabbuh\XApi\Common\Exception\BadRequestException;
 use Xabbuh\XApi\DataFixtures\StateFixtures;
+use Xabbuh\XApi\DataFixtures\StatementFixtures;
 use Xabbuh\XApi\Model\State;
-use Xabbuh\XApi\Model\Statement;
 use Xabbuh\XApi\Serializer\StatementSerializerInterface;
 use Xabbuh\XApi\Serializer\StateSerializerInterface;
 use XApi\LrsBundle\EventListener\SerializerListener;
@@ -45,7 +45,7 @@ class SerializerListenerTest extends TestCase
         $jsonContent = '{"id": "eaf1c3e2-be78-434a-ab70-4790b07f4c64"}';
 
         $this->statementSerializer = $this->createMock(StatementSerializerInterface::class);
-        $statementInstance = new Statement();
+        $statementInstance = StatementFixtures::getMinimalStatement();
 
         $this->statementSerializer
             ->expects($this->once())
@@ -73,7 +73,7 @@ class SerializerListenerTest extends TestCase
         $jsonContent = '[{"id": "eaf1c3e2-be78-434a-ab70-4790b07f4c64"}]';
 
         $this->statementSerializer = $this->createMock(StatementSerializerInterface::class);
-        $statementsArray = [new Statement()];
+        $statementsArray = [StatementFixtures::getMinimalStatement()];
 
         $this->statementSerializer
             ->expects($this->once())

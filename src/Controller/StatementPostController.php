@@ -80,6 +80,9 @@ final readonly class StatementPostController
 
     private function resolveStatement(Statement $statement): Statement
     {
+        // The client can't choose it
+        $statement = $statement->withAuthority();
+
         return $statement->getId() instanceof StatementId
             ? $statement
             : $statement->withId(StatementId::fromUuid(Uuid::uuid4()));
@@ -90,7 +93,7 @@ final readonly class StatementPostController
         try {
             $existingStatement = $this->statementRepository->findStatementById($statement->getId());
 
-            if (!$existingStatement->equals($statement)) {
+            if (!$existingStatement->withAuthority()->equals($statement)) {
                 throw new ConflictException('The new statement is not equal to an existing statement with the same id.');
             }
         } catch (NotFoundException) {
