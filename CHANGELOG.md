@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+0.7.2
+-----
+
+- add the optional `launch_token` configuration: signed tokens for the `auth` launch parameter, limited to one agent and one registration, with a `report` and an `enforce` mode (`disabled` by default)
+
 0.7.1
 -----
 

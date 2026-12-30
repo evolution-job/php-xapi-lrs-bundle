@@ -1,0 +1,17 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        public: false
+
+    XApi\LrsBundle\EventListener\LaunchTokenListener:
+        # $launchTokenMode: set by the extension
+        tags:
+            - { name: monolog.logger, channel: xapi_auth }
+
+    XApi\LrsBundle\LaunchToken\LaunchTokenManager:
+        arguments:
+            $lifetime: '%xapi_lrs_launch_token_lifetime%'
+            $secret: '%xapi_lrs_launch_token_secret%'
+
+    XApi\LrsBundle\LaunchToken\LaunchTokenScopeChecker: ~

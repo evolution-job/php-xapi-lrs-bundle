@@ -80,11 +80,17 @@ Installation
             - 'application/octet-stream'
             - 'application/x-www-form-urlencoded'
             - 'text/plain'
+        launch_token:
+            mode: disabled # disabled, report or enforce
+            lifetime: 43200 # in seconds
+            secret: '%kernel.secret%'
 ```
 
   `document_content_types` lists the media types accepted for State and Profile
   documents. Other types are refused with a `415` response. Only add the types
   your activities need.
+
+  `launch_token`: see [Launch tokens](#launch-tokens).
 
 - **ROUTING**: Add this to your routes ( `./config/routes.yaml` )
 ```
@@ -128,6 +134,36 @@ Installation
   backfilled or they are updated. Existing rows have no recoverable
   Content-Type metadata; the bundle falls back to its legacy representation
   behavior for those records until they are replaced.
+
+Launch tokens
+-------------
+
+An activity sends the value of its `auth` launch parameter back in the
+`Authorization` header. With `launch_token`, this value is a signed token that
+expires, and that is limited to one agent and one registration.
+
+Create one each time an activity is launched, with
+`XApi\LrsBundle\LaunchToken\LaunchTokenManager`:
+
+```php
+$query = http_build_query([
+    'endpoint'     => $endpoint,
+    'auth'         => $launchTokenManager->create($registration, $accountName),
+    'actor'        => $actor,
+    'registration' => $registration,
+], encoding_type: PHP_QUERY_RFC3986);
+```
+
+- The agent must be identified by an account: `$accountName` is the name of this account.
+- Encode the token with RFC 3986 (`rawurlencode()`, `url_encode` in Twig): activities
+  don't always read a `+` as a space.
+- `report` accepts every request, and logs those that `enforce` would refuse. Use it
+  first, to check your activities.
+- `enforce` answers `401` without a valid token, and `403` for another agent or
+  registration.
+- The logs use the Monolog channel `xapi_auth`. They never contain the token.
+- `/about` and the `OPTIONS` requests stay public.
+- A token can't be revoked before its expiration.
 
 Endpoints
 ---------

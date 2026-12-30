@@ -12,10 +12,12 @@ namespace XApi\LrsBundle\DependencyInjection;
 use InvalidArgumentException;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
+use XApi\LrsBundle\LaunchToken\LaunchTokenMode;
 use XApi\LrsBundle\Service\DocumentContentTypeChecker;
 
 /**
  * @author Christian Flothmann <christian.flothmann@xabbuh.de>
+ * @author Mathieu Boldo <mathieu.boldo@entrili.com>
  */
 final class Configuration implements ConfigurationInterface
 {
@@ -74,6 +76,26 @@ final class Configuration implements ConfigurationInterface
 
                         return array_map(strtolower(...), $values);
                     })
+                    ->end()
+                ->end()
+                ->arrayNode('launch_token')
+                    ->info('Signed token, limited to one agent and one registration, given to the activities by the "auth" launch parameter.')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->enumNode('mode')
+                            ->info('"report" logs the requests without a valid token, "enforce" refuses them.')
+                            ->values(array_column(LaunchTokenMode::cases(), 'value'))
+                            ->defaultValue(LaunchTokenMode::Disabled->value)
+                        ->end()
+                        ->integerNode('lifetime')
+                            ->info('In seconds.')
+                            ->min(60)
+                            ->defaultValue(43200)
+                        ->end()
+                        ->scalarNode('secret')
+                            ->cannotBeEmpty()
+                            ->defaultValue('%kernel.secret%')
+                        ->end()
                     ->end()
                 ->end()
             ->end();
