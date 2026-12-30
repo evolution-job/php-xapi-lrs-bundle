@@ -15,6 +15,7 @@ use Xabbuh\XApi\Common\Exception\ConflictException;
 use Xabbuh\XApi\Common\Exception\NotFoundException;
 use Xabbuh\XApi\DataFixtures\StatementFixtures;
 use XApi\LrsBundle\Controller\StatementPutController;
+use XApi\LrsBundle\Service\StoredStatementChecker;
 use XApi\Repository\Api\StatementRepositoryInterface;
 
 /**
@@ -35,7 +36,7 @@ class StatementPutControllerTest extends TestCase
             ->with($statement)
             ->willReturn($statement->getId());
 
-        $response = new StatementPutController($repository)->putStatements(
+        $response = new StatementPutController($repository, new StoredStatementChecker($repository))->putStatements(
             $this->requestFor($statement),
             $statement
         );
@@ -53,7 +54,7 @@ class StatementPutControllerTest extends TestCase
             ->willReturn($statement);
         $repository->expects($this->never())->method('storeStatement');
 
-        $response = new StatementPutController($repository)->putStatements(
+        $response = new StatementPutController($repository, new StoredStatementChecker($repository))->putStatements(
             $this->requestFor($statement),
             $statement
         );
@@ -74,7 +75,7 @@ class StatementPutControllerTest extends TestCase
 
         $this->expectException(ConflictException::class);
 
-        new StatementPutController($repository)->putStatements(
+        new StatementPutController($repository, new StoredStatementChecker($repository))->putStatements(
             $this->requestFor($statement),
             $statement
         );

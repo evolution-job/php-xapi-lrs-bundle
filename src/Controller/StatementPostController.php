@@ -11,12 +11,11 @@ namespace XApi\LrsBundle\Controller;
 
 use Symfony\Component\HttpFoundation\Response;
 use Xabbuh\XApi\Common\Exception\BadRequestException;
-use Xabbuh\XApi\Common\Exception\ConflictException;
-use Xabbuh\XApi\Common\Exception\NotFoundException;
 use Xabbuh\XApi\Model\Statement;
 use Xabbuh\XApi\Model\StatementId;
 use Xabbuh\XApi\Model\Uuid;
 use XApi\LrsBundle\Response\JsonResponse;
+use XApi\LrsBundle\Service\StoredStatementChecker;
 use XApi\Repository\Api\StatementRepositoryInterface;
 
 /**
@@ -25,13 +24,16 @@ use XApi\Repository\Api\StatementRepositoryInterface;
  */
 final readonly class StatementPostController
 {
-    public function __construct(private StatementRepositoryInterface $statementRepository) { }
+    public function __construct(
+        private StatementRepositoryInterface $statementRepository,
+        private StoredStatementChecker $storedStatementChecker
+    ) { }
 
     public function postStatement(Statement $statement): JsonResponse
     {
         $statement = $this->resolveStatement($statement);
 
-        if ($this->shouldStoreStatement($statement)) {
+        if (!$this->storedStatementChecker->isStored($statement)) {
             $this->statementRepository->storeStatement($statement);
         }
 
@@ -60,7 +62,7 @@ final readonly class StatementPostController
 
         $statementsToStore = [];
         foreach ($resolvedStatements as $statement) {
-            if ($this->shouldStoreStatement($statement)) {
+            if (!$this->storedStatementChecker->isStored($statement)) {
                 $statementsToStore[] = $statement;
             }
         }
@@ -86,20 +88,5 @@ final readonly class StatementPostController
         return $statement->getId() instanceof StatementId
             ? $statement
             : $statement->withId(StatementId::fromUuid(Uuid::uuid4()));
-    }
-
-    private function shouldStoreStatement(Statement $statement): bool
-    {
-        try {
-            $existingStatement = $this->statementRepository->findStatementById($statement->getId());
-
-            if (!$existingStatement->withAuthority()->equals($statement)) {
-                throw new ConflictException('The new statement is not equal to an existing statement with the same id.');
-            }
-        } catch (NotFoundException) {
-            return true;
-        }
-
-        return false;
     }
 }

@@ -56,6 +56,13 @@ class AttachmentResponseSpec extends ObjectBehavior
         $this->headers->get('Content-Type')->shouldBe($this->attachment->getContentType());
     }
 
+    public function it_should_have_no_content_when_the_attachment_only_has_a_file_url(): void
+    {
+        $this->beConstructedWith(AttachmentFixtures::getFileUrlOnlyAttachment());
+
+        $this->getContent()->shouldBe(false);
+    }
+
     public function it_should_keep_each_header_on_one_line(): void
     {
         $this->beConstructedWith(new Attachment(

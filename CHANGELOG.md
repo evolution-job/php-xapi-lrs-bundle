@@ -1,6 +1,14 @@
 CHANGELOG
 =========
 
+0.7.5
+-----
+
+- accept a statement that is sent again: only what makes the statement is compared (agent, verb and object identifiers, result, registration, timestamp to the second, attachment hashes), not the names, displays, definitions and context details that the repository can share or shorten
+- accept a voiding statement that is sent again
+- fix the statements with `attachments=true` when an attachment only has a `fileUrl`
+- require `php-xapi/repository-doctrine-orm` 0.7.3: binary attachments, **update the schema of your database**
+
 0.7.4
 -----
 

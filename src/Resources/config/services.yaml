@@ -16,4 +16,6 @@ services:
 
     XApi\LrsBundle\Service\RequestDeserializer: ~
 
+    XApi\LrsBundle\Service\StoredStatementChecker: ~
+
     XApi\LrsBundle\Service\RequestMatcher: ~

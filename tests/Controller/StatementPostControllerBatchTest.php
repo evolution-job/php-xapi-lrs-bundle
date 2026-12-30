@@ -15,6 +15,7 @@ use Xabbuh\XApi\Common\Exception\ConflictException;
 use Xabbuh\XApi\Common\Exception\NotFoundException;
 use Xabbuh\XApi\DataFixtures\StatementFixtures;
 use XApi\LrsBundle\Controller\StatementPostController;
+use XApi\LrsBundle\Service\StoredStatementChecker;
 use XApi\Repository\Api\StatementRepositoryInterface;
 
 /**
@@ -43,7 +44,7 @@ class StatementPostControllerBatchTest extends TestCase
             });
         $repository->expects($this->never())->method('storeStatement');
 
-        $controller = new StatementPostController($repository);
+        $controller = new StatementPostController($repository, new StoredStatementChecker($repository));
 
         $this->expectException(ConflictException::class);
         $controller->postStatements([$newStatement, $conflictingStatement]);
@@ -56,7 +57,7 @@ class StatementPostControllerBatchTest extends TestCase
         $repository->expects($this->never())->method('findStatementById');
         $repository->expects($this->never())->method('storeStatement');
 
-        $controller = new StatementPostController($repository);
+        $controller = new StatementPostController($repository, new StoredStatementChecker($repository));
 
         $this->expectException(BadRequestException::class);
         $controller->postStatements([$statement, $statement]);
@@ -71,7 +72,7 @@ class StatementPostControllerBatchTest extends TestCase
             ->method('storeStatement')
             ->willThrowException(new \RuntimeException('Storage unavailable'));
 
-        $controller = new StatementPostController($repository);
+        $controller = new StatementPostController($repository, new StoredStatementChecker($repository));
 
         $this->expectException(\RuntimeException::class);
         $controller->postStatements([$statement]);

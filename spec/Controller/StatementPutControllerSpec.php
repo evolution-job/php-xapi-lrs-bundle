@@ -20,6 +20,7 @@ use Xabbuh\XApi\DataFixtures\ActorFixtures;
 use Xabbuh\XApi\DataFixtures\StatementFixtures;
 use Xabbuh\XApi\Model\Statement;
 use Xabbuh\XApi\Model\StatementId;
+use XApi\LrsBundle\Service\StoredStatementChecker;
 use XApi\Repository\Api\StatementRepositoryInterface;
 
 
@@ -33,7 +34,7 @@ class StatementPutControllerSpec extends ObjectBehavior
         $statement = StatementFixtures::getTypicalStatement();
         $request = new Request();
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this
             ->shouldThrow(BadRequestException::class)
@@ -46,7 +47,7 @@ class StatementPutControllerSpec extends ObjectBehavior
         $request = new Request();
         $request->query->set('statementId', 'invalid-uuid');
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this
             ->shouldThrow(BadRequestException::class)
@@ -62,7 +63,7 @@ class StatementPutControllerSpec extends ObjectBehavior
         $statementRepository->findStatementById($statement->getId())->willThrow(new NotFoundException(''));
         $statementRepository->storeStatement($statement)->shouldBeCalled()->willReturn($statement->getId());
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $response = $this->putStatements($request, $statement);
 
@@ -81,7 +82,7 @@ class StatementPutControllerSpec extends ObjectBehavior
             ->shouldBeCalled()
             ->willReturn($statement->getId());
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this->putStatements($request, $statement);
     }
@@ -95,7 +96,7 @@ class StatementPutControllerSpec extends ObjectBehavior
         $statementRepository->findStatementById($statement->getId())->willReturn($statement);
         $statementRepository->storeStatement(Argument::cetera())->shouldNotBeCalled();
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this->putStatements($request, $statement)->getStatusCode()->shouldReturn(Response::HTTP_NO_CONTENT);
     }
@@ -107,7 +108,7 @@ class StatementPutControllerSpec extends ObjectBehavior
         $request = new Request();
         $request->query->set('statementId', $statementId->getValue());
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this
             ->shouldThrow(ConflictException::class)
@@ -124,7 +125,7 @@ class StatementPutControllerSpec extends ObjectBehavior
 
         $statementRepository->findStatementById($statementId)->shouldBeCalled()->willReturn($statement);
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $statement = $statement->withId();
         $this->putStatements($request, $statement);
@@ -139,7 +140,7 @@ class StatementPutControllerSpec extends ObjectBehavior
         $statementRepository->findStatementById($statement->getId())->willReturn($statement);
         $statementRepository->storeStatement($statement, true)->shouldNotBeCalled();
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this->putStatements($request, $statement);
     }
@@ -153,7 +154,7 @@ class StatementPutControllerSpec extends ObjectBehavior
 
         $statementRepository->findStatementById($statement->getId())->willReturn($existingStatement);
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this
             ->shouldThrow(ConflictException::class)

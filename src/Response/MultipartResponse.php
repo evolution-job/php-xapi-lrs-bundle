@@ -53,7 +53,7 @@ class MultipartResponse extends JsonResponse
 
     public function addAttachmentPart(AttachmentResponse $attachmentResponse): static
     {
-        if ($attachmentResponse->getContent() !== null) {
+        if (false !== $attachmentResponse->getContent()) {
             $this->parts[] = $attachmentResponse;
         }
 

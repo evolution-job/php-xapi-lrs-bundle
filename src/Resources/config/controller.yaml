@@ -124,11 +124,13 @@ services:
     XApi\LrsBundle\Controller\StatementPostController:
         arguments:
             - '@XApi\Repository\Api\StatementRepositoryInterface'
+            - '@XApi\LrsBundle\Service\StoredStatementChecker'
         tags:
             - { name: 'controller.service_arguments' }
 
     XApi\LrsBundle\Controller\StatementPutController:
         arguments:
             - '@XApi\Repository\Api\StatementRepositoryInterface'
+            - '@XApi\LrsBundle\Service\StoredStatementChecker'
         tags:
             - { name: 'controller.service_arguments' }

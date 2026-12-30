@@ -19,6 +19,7 @@ use Xabbuh\XApi\DataFixtures\StatementFixtures;
 use Xabbuh\XApi\Model\Statement;
 use Xabbuh\XApi\Model\StatementId;
 use XApi\LrsBundle\Response\JsonResponse;
+use XApi\LrsBundle\Service\StoredStatementChecker;
 use XApi\Repository\Api\StatementRepositoryInterface;
 
 /**
@@ -34,7 +35,7 @@ class StatementPostControllerSpec extends ObjectBehavior
         $statementRepository->storeStatement(Argument::that(static fn($storedStatement): bool => null !== $storedStatement->getId()))
             ->will(static fn($arguments) => $arguments[0]->getId());
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $response = $this->postStatement($statement);
 
@@ -49,7 +50,7 @@ class StatementPostControllerSpec extends ObjectBehavior
         $statementRepository->findStatementById($statement->getId())->willThrow(new NotFoundException(''));
         $statementRepository->storeStatement($statement)->shouldBeCalled()->willReturn($statement->getId());
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $response = $this->postStatement($statement);
 
@@ -66,7 +67,7 @@ class StatementPostControllerSpec extends ObjectBehavior
             ->shouldBeCalled()
             ->willReturn($statement->getId());
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this->postStatement($statement);
     }
@@ -78,7 +79,7 @@ class StatementPostControllerSpec extends ObjectBehavior
         $statementRepository->findStatementById($statement->getId())->willReturn($statement);
         $statementRepository->storeStatement(Argument::cetera())->shouldNotBeCalled();
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this->postStatement($statement)->getStatusCode()->shouldReturn(Response::HTTP_OK);
     }
@@ -90,7 +91,7 @@ class StatementPostControllerSpec extends ObjectBehavior
         $statementRepository->findStatementById($statement->getId())->willReturn($statement);
         $statementRepository->storeStatement($statement)->shouldNotBeCalled();
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this->postStatement($statement);
     }
@@ -102,7 +103,7 @@ class StatementPostControllerSpec extends ObjectBehavior
 
         $statementRepository->findStatementById($statement->getId())->willReturn($existingStatement);
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $this
             ->shouldThrow(ConflictException::class)
@@ -125,7 +126,7 @@ class StatementPostControllerSpec extends ObjectBehavior
                 ->willReturn($statement->getId());
         }
 
-        $this->beConstructedWith($statementRepository);
+        $this->beConstructedWith($statementRepository, new StoredStatementChecker($statementRepository->getWrappedObject()));
 
         $response = $this->postStatements($statements);
 

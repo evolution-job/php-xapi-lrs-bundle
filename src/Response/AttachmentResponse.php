@@ -70,7 +70,7 @@ class AttachmentResponse extends Response
     #[Override]
     public function getContent(): string|false
     {
-        return $this->attachment->getContent();
+        return $this->attachment->getContent() ?? false;
     }
 
     /**

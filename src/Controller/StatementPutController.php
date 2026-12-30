@@ -14,10 +14,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Xabbuh\XApi\Common\Exception\BadRequestException;
 use Xabbuh\XApi\Common\Exception\ConflictException;
-use Xabbuh\XApi\Common\Exception\NotFoundException;
 use Xabbuh\XApi\Model\Statement;
 use Xabbuh\XApi\Model\StatementId;
 use XApi\LrsBundle\Response\JsonResponse;
+use XApi\LrsBundle\Service\StoredStatementChecker;
 use XApi\Repository\Api\StatementRepositoryInterface;
 
 /**
@@ -27,7 +27,10 @@ use XApi\Repository\Api\StatementRepositoryInterface;
  */
 final readonly class StatementPutController
 {
-    public function __construct(private StatementRepositoryInterface $statementRepository) { }
+    public function __construct(
+        private StatementRepositoryInterface $statementRepository,
+        private StoredStatementChecker $storedStatementChecker
+    ) { }
 
     public function putStatements(Request $request, Statement $statement): JsonResponse
     {
@@ -41,13 +44,7 @@ final readonly class StatementPutController
 
         $statement = $this->resolveStatement($id, $statement);
 
-        try {
-            $existingStatement = $this->statementRepository->findStatementById($statement->getId());
-
-            if (!$existingStatement->withAuthority()->equals($statement)) {
-                throw new ConflictException('The new statement is not equal to an existing statement with the same id.');
-            }
-        } catch (NotFoundException) {
+        if (!$this->storedStatementChecker->isStored($statement)) {
             $this->statementRepository->storeStatement($statement);
         }
 

@@ -15,7 +15,10 @@
     <testsuites>
         <testsuite name="PHP-xAPI Lrs Bundle Tests Suite">
             <directory>tests/Controller</directory>
+            <directory>tests/EventListener</directory>
             <directory>tests/LaunchToken</directory>
+            <directory>tests/Response</directory>
+            <directory>tests/Service</directory>
         </testsuite>
         <testsuite name="PHP-xAPI Tests Suite">
             <directory>vendor/php-xapi/*/tests</directory>
